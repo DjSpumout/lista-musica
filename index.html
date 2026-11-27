@@ -49,7 +49,7 @@
 
         // Mostrar cartel de bienvenida automáticamente a visitantes nuevos
         window.addEventListener('DOMContentLoaded', () => {
-            if (!localStorage.getItem('dj_bienvenida_vista_v1')) {
+            if (!localStorage.getItem('dj_bienvenida_vista_v2')) {
                 abrirModalBienvenida();
             }
         });
@@ -64,7 +64,7 @@
             const modal = document.getElementById('modalBienvenida');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
-            localStorage.setItem('dj_bienvenida_vista_v1', 'true');
+            localStorage.setItem('dj_bienvenida_vista_v2', 'true');
         };
 
         let plazaAbierta = false;
@@ -847,31 +847,31 @@ Plazo de entrega: ${formatearFechaEsp(data.fechaFin)}
             
             <div class="text-center space-y-1 border-b border-slate-700 pb-3">
                 <h3 class="text-amber-400 font-extrabold text-xl flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-headphones"></i> ¡Bienvenido a La Plaza de DJ Spumout!
+                    <i class="fa-solid fa-music"></i> ¡Bienvenido a la web Lista Música de IA!
                 </h3>
-                <p class="text-xs text-slate-400">Lee esto un momento para saber cómo trabajamos</p>
+                <p class="text-xs text-slate-400">Lee estas indicaciones antes de enviar o consultar tu solicitud</p>
             </div>
 
             <div class="text-xs text-slate-200 space-y-3 leading-relaxed max-h-[62vh] overflow-y-auto pr-1">
                 <div class="bg-slate-900/80 border border-slate-700 p-3 rounded-xl space-y-1">
-                    <p class="text-amber-400 font-bold"><i class="fa-solid fa-heart mr-1.5"></i>1. Canciones hechas una a una con cariño</p>
-                    <p class="text-slate-300">Cada canción personalizada lleva su tiempo de creación y revisión para que quede perfecta. No te pongas nervioso si ves tu pedido en cola: arriba tienes las columnas en tiempo real para ver cuando pasa a <strong>Vista y Aceptada</strong>, <strong>En Proceso</strong> y <strong>Completada</strong>.</p>
+                    <p class="text-amber-400 font-bold"><i class="fa-solid fa-heart mr-1.5"></i>1. Proceso de creación y seguimiento</p>
+                    <p class="text-slate-300">Cada canción personalizada se produce una a una con dedicación y revisión para garantizar el mejor resultado. Puedes seguir el avance de tu pedido en tiempo real en las secciones superiores: <strong>Vistas y Aceptadas</strong>, <strong>En Proceso</strong> y <strong>Completadas</strong>.</p>
                 </div>
 
-                <div class="bg-amber-950/40 border border-amber-500/50 p-3 rounded-xl space-y-1">
-                    <p class="text-amber-300 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i>2. ¡MUY IMPORTANTE para pedir y descargar!</p>
-                    <p class="text-slate-200">Si has abierto este enlace desde dentro de <strong>TikTok</strong> o <strong>WhatsApp</strong>, pulsa los <strong>tres puntitos (⋮)</strong> arriba a la derecha y dale a <strong>"Abrir en Chrome"</strong> (o Safari en iPhone) antes de rellenar tu solicitud.</p>
-                    <p class="text-slate-300">Por tu privacidad, el botón verde para descargar tu canción aparecerá abajo del todo en <strong>"Mi Solicitud Privada"</strong> únicamente cuando entres desde <strong>ese mismo navegador</strong> con el que hiciste el pedido.</p>
+                <div class="bg-amber-950/40 border border-amber-500/50 p-3 rounded-xl space-y-1.5">
+                    <p class="text-amber-300 font-bold"><i class="fa-solid fa-shield-halved mr-1.5"></i>2. Aviso importante sobre dispositivo y navegador</p>
+                    <p class="text-slate-200">Para proteger tus datos sin pedir información personal sensible, el sistema vincula tu pedido mediante un <strong>identificador privado guardado únicamente en el dispositivo y navegador</strong> desde el que envías la solicitud.</p>
+                    <p class="text-slate-300">Si cambias de teléfono u ordenador, o abres la página desde otro navegador distinto, es completamente normal que tu solicitud no aparezca en <strong>"Mi Solicitud Privada"</strong> ni muestre el botón de descarga. Por ello, si abres el enlace desde <strong>TikTok</strong> o <strong>WhatsApp</strong>, pulsa los <strong>tres puntitos (⋮)</strong> arriba a la derecha y selecciona <strong>"Abrir en Chrome"</strong> (o Safari en iPhone) antes de realizar tu petición.</p>
                 </div>
 
                 <div class="bg-slate-900/80 border border-slate-700 p-3 rounded-xl space-y-1">
-                    <p class="text-green-400 font-bold"><i class="fa-solid fa-shield-halved mr-1.5"></i>3. Tu privacidad está protegida</p>
-                    <p class="text-slate-300">En la lista pública tu nombre y usuario salen ocultos con asteriscos (ej: <em>M***a</em>) para que nadie más vea tus datos ni pueda descargar tu canción.</p>
+                    <p class="text-green-400 font-bold"><i class="fa-solid fa-user-secret mr-1.5"></i>3. Confidencialidad en la lista pública</p>
+                    <p class="text-slate-300">En la lista general tu nombre y perfil se muestran parcialmente ocultos con asteriscos (ej: <em>M***a</em>) para que nadie más pueda ver tus datos ni descargar tu canción.</p>
                 </div>
             </div>
 
             <button type="button" onclick="cerrarModalBienvenida()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold py-3 rounded-xl text-sm transition shadow-lg cursor-pointer">
-                ¡Entendido, vamos allá!
+                Entendido, continuar
             </button>
         </div>
     </div>
