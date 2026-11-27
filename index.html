@@ -27,12 +27,45 @@
         // Caché seguro en memoria para evitar ruptura de comillas en onclick
         window.solicitudesCache = {};
 
+        // Estado de desplegado (Mostrar más / Mostrar menos) por columna
+        const LIMITE_VISIBLE_INICIAL = 3;
+        const estadoExpandido = {
+            proceso: false,
+            vistas: false,
+            completadas: false
+        };
+
+        window.toggleExpandirLista = function(tipo) {
+            estadoExpandido[tipo] = !estadoExpandido[tipo];
+            renderizarListas();
+        };
+
         // Identificador Privado Único por Cliente
         let clientId = localStorage.getItem('dj_client_user_id');
         if (!clientId) {
             clientId = 'cli_' + Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
             localStorage.setItem('dj_client_user_id', clientId);
         }
+
+        // Mostrar cartel de bienvenida automáticamente a visitantes nuevos
+        window.addEventListener('DOMContentLoaded', () => {
+            if (!localStorage.getItem('dj_bienvenida_vista_v1')) {
+                abrirModalBienvenida();
+            }
+        });
+
+        window.abrirModalBienvenida = function() {
+            const modal = document.getElementById('modalBienvenida');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.cerrarModalBienvenida = function() {
+            const modal = document.getElementById('modalBienvenida');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            localStorage.setItem('dj_bienvenida_vista_v1', 'true');
+        };
 
         let plazaAbierta = false;
         let esAdmin = sessionStorage.getItem('is_dj_admin') === 'true';
@@ -157,6 +190,32 @@
                 </div>`;
         }
 
+        function aplicarLimiteColumna(contenedor, tipo, colorClase) {
+            const tarjetas = Array.from(contenedor.children);
+            const total = tarjetas.length;
+
+            if (total > LIMITE_VISIBLE_INICIAL) {
+                const expandido = estadoExpandido[tipo];
+                if (!expandido) {
+                    tarjetas.forEach((card, idx) => {
+                        if (idx >= LIMITE_VISIBLE_INICIAL) {
+                            card.classList.add('hidden');
+                        }
+                    });
+                }
+
+                const ocultas = total - LIMITE_VISIBLE_INICIAL;
+                const btnToggle = document.createElement('button');
+                btnToggle.type = 'button';
+                btnToggle.onclick = () => window.toggleExpandirLista(tipo);
+                btnToggle.className = `w-full py-2 px-3 rounded-lg border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${colorClase}`;
+                btnToggle.innerHTML = expandido
+                    ? `<i class="fa-solid fa-chevron-up"></i> Mostrar menos`
+                    : `<i class="fa-solid fa-chevron-down"></i> Mostrar más (${ocultas} más)`;
+                contenedor.appendChild(btnToggle);
+            }
+        }
+
         function renderizarListas() {
             const contenedorProceso = document.getElementById('listaEnProceso');
             const contenedorVistas = document.getElementById('listaVistas');
@@ -172,9 +231,9 @@
             contenedorColaPublica.innerHTML = '';
             contenedorMisSolicitudes.innerHTML = '';
 
-            let hayEnProceso = false;
-            let hayVistas = false;
-            let hayCompletadas = false;
+            let countProceso = 0;
+            let countVistas = 0;
+            let countCompletadas = 0;
             let totalEnCola = 0;
             let misSolicitudesCount = 0;
 
@@ -188,9 +247,9 @@
                 const enCola = !enProceso && !completada && !vista;
                 const esMio = data.clientId === clientId;
 
-                if (enProceso) hayEnProceso = true;
-                if (vista) hayVistas = true;
-                if (completada) hayCompletadas = true;
+                if (enProceso) countProceso++;
+                if (vista) countVistas++;
+                if (completada) countCompletadas++;
                 if (enCola) totalEnCola++;
 
                 const nombreMostrar = esAdmin ? (data.nombre || 'Sin nombre') : enmascararTexto(data.nombre);
@@ -288,11 +347,15 @@
                 }
             });
 
+            // Actualizar contadores en títulos
+            document.getElementById('contadorProceso').innerText = `(${countProceso})`;
+            document.getElementById('contadorVistas').innerText = `(${countVistas})`;
+            document.getElementById('contadorCompletadas').innerText = `(${countCompletadas})`;
             if (contadorContenedor) {
                 contadorContenedor.innerText = `(${totalEnCola})`;
             }
 
-            if (hayEnProceso || hayVistas || hayCompletadas || esAdmin) {
+            if (countProceso > 0 || countVistas > 0 || countCompletadas > 0 || esAdmin) {
                 seccionDestacados.classList.remove('hidden');
             } else {
                 seccionDestacados.classList.add('hidden');
@@ -300,13 +363,22 @@
 
             if (contenedorProceso.children.length === 0) {
                 contenedorProceso.innerHTML = `<div class="text-center text-slate-500 py-3 text-xs italic">Ninguna en producción ahora.</div>`;
+            } else {
+                aplicarLimiteColumna(contenedorProceso, 'proceso', 'bg-amber-950/60 hover:bg-amber-900/60 border-amber-500/40 text-amber-300');
             }
+
             if (contenedorVistas.children.length === 0) {
                 contenedorVistas.innerHTML = `<div class="text-center text-slate-500 py-3 text-xs italic">Ninguna marcada como vista.</div>`;
+            } else {
+                aplicarLimiteColumna(contenedorVistas, 'vistas', 'bg-sky-950/60 hover:bg-sky-900/60 border-sky-500/40 text-sky-300');
             }
+
             if (contenedorCompletadas.children.length === 0) {
                 contenedorCompletadas.innerHTML = `<div class="text-center text-slate-500 py-3 text-xs italic">Ninguna canción completada aún.</div>`;
+            } else {
+                aplicarLimiteColumna(contenedorCompletadas, 'completadas', 'bg-green-950/60 hover:bg-green-900/60 border-green-500/40 text-green-300');
             }
+
             if (contenedorColaPublica.children.length === 0) {
                 contenedorColaPublica.innerHTML = `<div class="text-center text-slate-500 py-6 text-xs">No hay solicitudes pendientes en la cola.</div>`;
             }
@@ -646,6 +718,9 @@ Plazo de entrega: ${formatearFechaEsp(data.fechaFin)}
                 <button type="button" onclick="document.getElementById('modalInfoSpumout').classList.remove('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-2 shadow hover:border-amber-400">
                     <i class="fa-solid fa-circle-info text-amber-400"></i> Sobre DJ Spumout
                 </button>
+                <button type="button" onclick="abrirModalBienvenida()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-2 shadow">
+                    <i class="fa-solid fa-book-open text-amber-400"></i> Cómo funciona
+                </button>
             </div>
 
             <div id="statusBadge" class="bg-slate-800 border border-slate-700 px-4 py-2 rounded-full text-xs inline-block mt-2">
@@ -717,11 +792,11 @@ Plazo de entrega: ${formatearFechaEsp(data.fechaFin)}
         </div>
 
         <!-- 3 LISTAS DE ESTADOS DESTACADOS (En Proceso / Vistas / Completadas) -->
-        <div id="seccionDestacadosTresColumnas" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 hidden">
+        <div id="seccionDestacadosTresColumnas" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 hidden items-start">
             <!-- 1. EN PROCESO -->
             <div class="space-y-2 bg-slate-900/40 p-3.5 rounded-xl border border-amber-500/30">
                 <h2 class="text-xs font-bold text-amber-300 flex items-center gap-1.5 border-b border-amber-500/20 pb-2 uppercase tracking-wider">
-                    <i class="fa-solid fa-compact-disc text-amber-400 animate-spin"></i> 🟡 En Proceso Actualmente
+                    <i class="fa-solid fa-compact-disc text-amber-400 animate-spin"></i> 🟡 En Proceso <span id="contadorProceso" class="text-amber-200">(0)</span>
                 </h2>
                 <div id="listaEnProceso" class="space-y-3"></div>
             </div>
@@ -729,7 +804,7 @@ Plazo de entrega: ${formatearFechaEsp(data.fechaFin)}
             <!-- 2. VISTAS Y ACEPTADAS -->
             <div class="space-y-2 bg-slate-900/40 p-3.5 rounded-xl border border-sky-500/30">
                 <h2 class="text-xs font-bold text-sky-300 flex items-center gap-1.5 border-b border-sky-500/20 pb-2 uppercase tracking-wider">
-                    <i class="fa-solid fa-circle-check text-sky-400"></i> 👀 Vistas y Aceptadas
+                    <i class="fa-solid fa-circle-check text-sky-400"></i> 👀 Vistas y Aceptadas <span id="contadorVistas" class="text-sky-200">(0)</span>
                 </h2>
                 <div id="listaVistas" class="space-y-3"></div>
             </div>
@@ -737,7 +812,7 @@ Plazo de entrega: ${formatearFechaEsp(data.fechaFin)}
             <!-- 3. CANCIONES COMPLETADAS -->
             <div class="space-y-2 bg-slate-900/40 p-3.5 rounded-xl border border-green-500/30">
                 <h2 class="text-xs font-bold text-green-300 flex items-center gap-1.5 border-b border-green-500/20 pb-2 uppercase tracking-wider">
-                    <i class="fa-solid fa-circle-play text-green-400"></i> 🎉 Canciones Completadas
+                    <i class="fa-solid fa-circle-play text-green-400"></i> 🎉 Completadas <span id="contadorCompletadas" class="text-green-200">(0)</span>
                 </h2>
                 <div id="listaCompletadas" class="space-y-3"></div>
             </div>
@@ -763,6 +838,42 @@ Plazo de entrega: ${formatearFechaEsp(data.fechaFin)}
             </div>
         </div>
 
+    </div>
+
+    <!-- MODAL DE BIENVENIDA Y FUNCIONAMIENTO PARA CLIENTES -->
+    <div id="modalBienvenida" onclick="if(event.target === this) cerrarModalBienvenida()" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm hidden justify-center items-center z-50 p-4">
+        <div class="bg-slate-800 border-2 border-amber-500/60 rounded-2xl p-6 max-w-lg w-full space-y-4 shadow-2xl relative my-6">
+            <button type="button" onclick="cerrarModalBienvenida()" class="absolute top-3 right-3 text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            
+            <div class="text-center space-y-1 border-b border-slate-700 pb-3">
+                <h3 class="text-amber-400 font-extrabold text-xl flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-headphones"></i> ¡Bienvenido a La Plaza de DJ Spumout!
+                </h3>
+                <p class="text-xs text-slate-400">Lee esto un momento para saber cómo trabajamos</p>
+            </div>
+
+            <div class="text-xs text-slate-200 space-y-3 leading-relaxed max-h-[62vh] overflow-y-auto pr-1">
+                <div class="bg-slate-900/80 border border-slate-700 p-3 rounded-xl space-y-1">
+                    <p class="text-amber-400 font-bold"><i class="fa-solid fa-heart mr-1.5"></i>1. Canciones hechas una a una con cariño</p>
+                    <p class="text-slate-300">Cada canción personalizada lleva su tiempo de creación y revisión para que quede perfecta. No te pongas nervioso si ves tu pedido en cola: arriba tienes las columnas en tiempo real para ver cuando pasa a <strong>Vista y Aceptada</strong>, <strong>En Proceso</strong> y <strong>Completada</strong>.</p>
+                </div>
+
+                <div class="bg-amber-950/40 border border-amber-500/50 p-3 rounded-xl space-y-1">
+                    <p class="text-amber-300 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i>2. ¡MUY IMPORTANTE para pedir y descargar!</p>
+                    <p class="text-slate-200">Si has abierto este enlace desde dentro de <strong>TikTok</strong> o <strong>WhatsApp</strong>, pulsa los <strong>tres puntitos (⋮)</strong> arriba a la derecha y dale a <strong>"Abrir en Chrome"</strong> (o Safari en iPhone) antes de rellenar tu solicitud.</p>
+                    <p class="text-slate-300">Por tu privacidad, el botón verde para descargar tu canción aparecerá abajo del todo en <strong>"Mi Solicitud Privada"</strong> únicamente cuando entres desde <strong>ese mismo navegador</strong> con el que hiciste el pedido.</p>
+                </div>
+
+                <div class="bg-slate-900/80 border border-slate-700 p-3 rounded-xl space-y-1">
+                    <p class="text-green-400 font-bold"><i class="fa-solid fa-shield-halved mr-1.5"></i>3. Tu privacidad está protegida</p>
+                    <p class="text-slate-300">En la lista pública tu nombre y usuario salen ocultos con asteriscos (ej: <em>M***a</em>) para que nadie más vea tus datos ni pueda descargar tu canción.</p>
+                </div>
+            </div>
+
+            <button type="button" onclick="cerrarModalBienvenida()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold py-3 rounded-xl text-sm transition shadow-lg cursor-pointer">
+                ¡Entendido, vamos allá!
+            </button>
+        </div>
     </div>
 
     <!-- MODAL INFORMACIÓN DJ SPUMOUT -->
